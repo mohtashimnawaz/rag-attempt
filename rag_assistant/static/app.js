@@ -50,7 +50,14 @@ async function loadDocuments() {
     list.replaceChildren();
     for (const document of data.documents) {
       const item = document.createElement("li");
-      item.textContent = document.filename;
+      const name = document.createElement("span");
+      name.textContent = document.filename;
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "delete-document";
+      deleteButton.textContent = "Delete";
+      deleteButton.addEventListener("click", () => deleteDocument(document.id, document.filename));
+      item.append(name, deleteButton);
       list.append(item);
     }
     if (!data.documents.length) {
@@ -60,6 +67,23 @@ async function loadDocuments() {
     }
   } catch (error) {
     document.querySelector("#upload-status").textContent = error.message;
+  }
+}
+
+async function deleteDocument(documentId, filename) {
+  if (!window.confirm(`Delete "${filename}"?`)) return;
+  const status = document.querySelector("#upload-status");
+  status.textContent = "Deleting document…";
+  status.classList.remove("error");
+  try {
+    await responseData(await fetch(`/api/documents/${documentId}`, {
+      method: "DELETE",
+    }));
+    status.textContent = `${filename} deleted.`;
+    await loadDocuments();
+  } catch (error) {
+    status.textContent = error.message;
+    status.classList.add("error");
   }
 }
 

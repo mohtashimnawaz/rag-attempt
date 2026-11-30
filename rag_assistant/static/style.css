@@ -42,6 +42,9 @@ h2 { font-size: 18px; margin: 10px 0 6px; }
 .admin-panel input[type="file"] { font-size: 12px; }
 .documents-heading { margin-top: 28px; }
 .document-list { padding-left: 18px; color: #47536a; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.document-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; margin: 6px 0; }
+.document-list .delete-document { padding: 5px 8px; background: #fff1f0; color: #b42318; font-size: 12px; }
+.document-list .delete-document:hover { background: #ffe2df; }
 .login-page { display: grid; place-items: center; padding: 24px; }
 .login-card { width: min(100%, 410px); padding: 34px; background: white; border: 1px solid #e7eaf1; border-radius: 16px; box-shadow: 0 18px 48px #1720330b; }
 .login-card h1 { font-size: 32px; }

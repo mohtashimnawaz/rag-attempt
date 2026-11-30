@@ -209,11 +209,11 @@ def search_documents(question: str, role: str, limit: int = 5) -> list[Retrieved
     ]
 
 
-def list_documents(role: str) -> list[dict[str, str]]:
+def list_documents(role: str) -> list[dict[str, str | int]]:
     with connect() as db:
         rows = db.execute(
             """
-            SELECT DISTINCT d.filename, d.created_at
+            SELECT DISTINCT d.id, d.filename, d.created_at
             FROM documents AS d
             LEFT JOIN document_roles AS dr ON dr.document_id = d.id
             WHERE ? = 'admin' OR dr.role = ?
@@ -221,4 +221,28 @@ def list_documents(role: str) -> list[dict[str, str]]:
             """,
             (role, role),
         ).fetchall()
-    return [{"filename": row["filename"], "created_at": row["created_at"]} for row in rows]
+    return [
+        {"id": row["id"], "filename": row["filename"], "created_at": row["created_at"]}
+        for row in rows
+    ]
+
+
+def delete_document(document_id: int) -> bool:
+    with connect() as db:
+        exists = db.execute(
+            "SELECT 1 FROM documents WHERE id = ?", (document_id,)
+        ).fetchone()
+        if exists is None:
+            return False
+        chunk_ids = [
+            row["id"]
+            for row in db.execute(
+                "SELECT id FROM chunks WHERE document_id = ?", (document_id,)
+            )
+        ]
+        db.executemany(
+            "DELETE FROM chunk_search WHERE rowid = ?",
+            [(chunk_id,) for chunk_id in chunk_ids],
+        )
+        db.execute("DELETE FROM documents WHERE id = ?", (document_id,))
+    return True

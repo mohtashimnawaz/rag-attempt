@@ -21,6 +21,7 @@ from .core import (
     add_document,
     authenticate,
     available_roles,
+    delete_document,
     initialize_database,
     list_documents,
     search_documents,
@@ -131,6 +132,16 @@ async def upload_document(
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     return {"id": document_id, "filename": filename}
+
+
+@app.delete("/api/documents/{document_id}")
+async def remove_document(
+    document_id: int,
+    _: dict[str, str] = Depends(admin_user),
+):
+    if not delete_document(document_id):
+        raise HTTPException(status_code=404, detail="Document not found.")
+    return {"id": document_id}
 
 
 def extract_pages(content: bytes, suffix: str) -> list[tuple[int | None, str]]:

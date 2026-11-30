@@ -66,3 +66,18 @@ def test_document_upload_rejects_text_without_searchable_content():
 
     with pytest.raises(ValueError, match="no searchable text"):
         core.add_document("empty.txt", "admin", ["admin"], [(None, " \n\t ")])
+
+
+def test_delete_document_removes_document_and_search_index():
+    create_user("admin", "admin")
+    document_id = core.add_document(
+        "retired.txt",
+        "admin",
+        ["admin"],
+        [(None, "This searchable text belongs to a retired document.")],
+    )
+
+    assert core.delete_document(document_id) is True
+    assert core.delete_document(document_id) is False
+    assert core.list_documents("admin") == []
+    assert core.search_documents("retired document", "admin") == []
