@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Knowledge Assistant</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <p class="eyebrow">KNOWLEDGE ASSISTANT</p>
+    <h1>Welcome back</h1>
+    <p class="muted">Sign in to search the documents available to your role.</p>
+    <form action="/login" method="post">
+      <label>Username<input name="username" autocomplete="username" required autofocus></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Sign in</button>
+    </form>
+    <p class="error" id="login-error"></p>
+  </main>
+  <script>
+    if (new URLSearchParams(location.search).has("error")) {
+      document.querySelector("#login-error").textContent = "Sign in failed. Please try again.";
+    }
+  </script>
+</body>
+</html>

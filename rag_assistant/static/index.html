@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Knowledge Assistant</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Knowledge Assistant</a>
+    <div class="account">
+      <span id="identity"></span>
+      <form action="/logout" method="post"><button class="quiet" type="submit">Sign out</button></form>
+    </div>
+  </header>
+  <main class="layout">
+    <section class="assistant">
+      <p class="eyebrow">ROLE-AWARE KNOWLEDGE</p>
+      <h1>Ask your documents</h1>
+      <p class="muted">Answers are grounded in documents your account is allowed to access.</p>
+      <div id="conversation" class="conversation" aria-live="polite">
+        <div class="welcome"><strong>What would you like to know?</strong><span>Ask a question to get an answer with source citations.</span></div>
+      </div>
+      <form id="question-form" class="question-form">
+        <textarea id="question" maxlength="2000" rows="2" placeholder="Ask a question…" required></textarea>
+        <button type="submit">Ask</button>
+      </form>
+      <p id="status" class="status" role="status"></p>
+    </section>
+    <aside id="admin-panel" class="admin-panel" hidden>
+      <p class="eyebrow">ADMIN</p>
+      <h2>Add a document</h2>
+      <p class="muted">Choose which user roles can retrieve this file.</p>
+      <form id="upload-form">
+        <label>File (.txt, .md, .pdf)<input type="file" name="file" accept=".txt,.md,.pdf" required></label>
+        <label>Allowed roles <span class="muted">(comma-separated)</span><input name="roles" placeholder="employee, student" required></label>
+        <button type="submit">Upload document</button>
+      </form>
+      <p id="upload-status" class="status" role="status"></p>
+      <h2 class="documents-heading">Available documents</h2>
+      <ul id="documents" class="document-list"></ul>
+    </aside>
+  </main>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
