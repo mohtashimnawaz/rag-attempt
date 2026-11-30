@@ -45,6 +45,24 @@ h2 { font-size: 18px; margin: 10px 0 6px; }
 .document-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; margin: 6px 0; }
 .document-list .delete-document { padding: 5px 8px; background: #fff1f0; color: #b42318; font-size: 12px; }
 .document-list .delete-document:hover { background: #ffe2df; }
+.document-filter { width: 100%; margin: 10px 0; padding: 8px; border: 1px solid #dfe4ed; border-radius: 8px; }
+.document-list li { grid-template-columns: minmax(0, 1fr) 100px auto auto; }
+.document-list .document-roles { min-width: 0; width: 100px; padding: 5px; border: 1px solid #dfe4ed; border-radius: 6px; font-size: 11px; }
+.download-document { color: #315ee8; font-size: 12px; }
+.pagination { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 24px; color: #758097; font-size: 12px; }
+.pagination button { padding: 6px 8px; }
+.history-panel { margin-top: 28px; }
+.history-list { list-style: none; padding: 0; display: grid; gap: 10px; }
+.history-list li { display: grid; gap: 4px; padding: 10px; background: #fff; border: 1px solid #e8ebf2; border-radius: 9px; font-size: 13px; }
+.history-list span { color: #68728a; }
+.account-panel { align-self: end; padding: 20px; border: 1px solid #e7eaf1; border-radius: 14px; background: white; }
+.account-panel label { display: grid; gap: 7px; margin: 12px 0; color: #47536a; font-size: 13px; font-weight: 650; }
+.account-panel input { width: 100%; padding: 9px; border: 1px solid #dfe4ed; border-radius: 8px; }
+.account-panel button { width: 100%; }
+.user-list { list-style: none; padding: 0; display: grid; gap: 8px; }
+.user-list li { display: grid; grid-template-columns: minmax(0, 1fr) 72px auto auto; gap: 6px; align-items: center; font-size: 12px; }
+.user-list input { min-width: 0; padding: 6px; border: 1px solid #dfe4ed; border-radius: 6px; }
+.user-list button { padding: 6px; font-size: 11px; }
 .login-page { display: grid; place-items: center; padding: 24px; }
 .login-card { width: min(100%, 410px); padding: 34px; background: white; border: 1px solid #e7eaf1; border-radius: 16px; box-shadow: 0 18px 48px #1720330b; }
 .login-card h1 { font-size: 32px; }

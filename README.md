@@ -29,6 +29,8 @@ The CLI prompts for each password and requires at least 12 characters. Visit <ht
 
 Set `COOKIE_SECURE=true` when serving the app over HTTPS. Use a unique `SESSION_SECRET` in production. The default SQLite database is `./data/rag.sqlite3`; set `RAG_DB_PATH` to change it. Supported uploads are `.txt`, `.md`, and `.pdf`, up to 10 MB each.
 
+Administrators can filter and paginate documents, edit document role assignments, download original uploads, create and manage users, reset passwords, and delete documents. Signed-in users can view their recent chat history and change their own password.
+
 ## Tests
 
 ```bash

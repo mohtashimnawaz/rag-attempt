@@ -27,6 +27,10 @@
         <button type="submit">Ask</button>
       </form>
       <p id="status" class="status" role="status"></p>
+      <section id="history-panel" class="history-panel">
+        <h2>Recent chat history</h2>
+        <ul id="chat-history" class="history-list"></ul>
+      </section>
     </section>
     <aside id="admin-panel" class="admin-panel" hidden>
       <p class="eyebrow">ADMIN</p>
@@ -39,7 +43,31 @@
       </form>
       <p id="upload-status" class="status" role="status"></p>
       <h2 class="documents-heading">Available documents</h2>
+      <input id="document-filter" class="document-filter" type="search" placeholder="Filter documents">
       <ul id="documents" class="document-list"></ul>
+      <div class="pagination">
+        <button id="documents-prev" type="button" class="quiet">Previous</button>
+        <span id="documents-page"></span>
+        <button id="documents-next" type="button" class="quiet">Next</button>
+      </div>
+      <h2>User management</h2>
+      <form id="create-user-form">
+        <label>Username<input name="username" maxlength="64" required></label>
+        <label>Password<input name="password" type="password" minlength="12" required></label>
+        <label>Role<input name="role" placeholder="employee" required></label>
+        <button type="submit">Create user</button>
+      </form>
+      <p id="user-status" class="status" role="status"></p>
+      <ul id="users" class="user-list"></ul>
+    </aside>
+    <aside id="account-panel" class="account-panel">
+      <h2>Change password</h2>
+      <form id="password-form">
+        <label>Current password<input name="current_password" type="password" required></label>
+        <label>New password<input name="new_password" type="password" minlength="12" required></label>
+        <button type="submit">Change password</button>
+      </form>
+      <p id="password-status" class="status" role="status"></p>
     </aside>
   </main>
   <script src="/static/app.js" defer></script>

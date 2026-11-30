@@ -3,11 +3,12 @@ from __future__ import annotations
 import io
 import os
 import secrets
+import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from openai import AsyncOpenAI
 from pydantic import BaseModel, Field
@@ -19,12 +20,22 @@ from .core import (
     MAX_UPLOAD_BYTES,
     RetrievedChunk,
     add_document,
+    add_user,
     authenticate,
     available_roles,
     delete_document,
+    add_chat_message,
+    change_password,
+    delete_user,
+    get_document,
     initialize_database,
     list_documents,
+    list_chat_history,
+    list_users,
+    reset_password,
     search_documents,
+    update_document_roles,
+    update_user,
     validate_role,
 )
 
@@ -49,6 +60,29 @@ app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
 
 class ChatRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
+
+
+class RoleUpdateRequest(BaseModel):
+    roles: list[str] = Field(min_length=1)
+
+
+class UserCreateRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=12)
+    role: str
+
+
+class UserUpdateRequest(BaseModel):
+    role: str
+
+
+class PasswordChangeRequest(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=12)
+
+
+class PasswordResetRequest(BaseModel):
+    new_password: str = Field(min_length=12)
 
 
 def current_user(request: Request) -> dict[str, str]:
@@ -96,8 +130,13 @@ async def me(user: dict[str, str] = Depends(current_user)):
 
 
 @app.get("/api/documents")
-async def documents(user: dict[str, str] = Depends(current_user)):
-    return {"documents": list_documents(user["role"])}
+async def documents(
+    search: str = "",
+    limit: int = 20,
+    offset: int = 0,
+    user: dict[str, str] = Depends(current_user),
+):
+    return list_documents(user["role"], search, limit, offset)
 
 
 @app.get("/api/roles")
@@ -128,6 +167,9 @@ async def upload_document(
             uploader=user["username"],
             roles=[validate_role(role) for role in roles.split(",") if role.strip()],
             pages=pages,
+            content_type="application/pdf" if suffix == ".pdf"
+            else "text/plain",
+            original_data=content,
         )
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
@@ -142,6 +184,145 @@ async def remove_document(
     if not delete_document(document_id):
         raise HTTPException(status_code=404, detail="Document not found.")
     return {"id": document_id}
+
+
+@app.patch("/api/documents/{document_id}/roles")
+async def edit_document_roles(
+    document_id: int,
+    payload: RoleUpdateRequest,
+    _: dict[str, str] = Depends(admin_user),
+):
+    try:
+        updated = update_document_roles(document_id, payload.roles)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if not updated:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    return {"id": document_id, "roles": sorted(set(payload.roles))}
+
+
+@app.get("/api/documents/{document_id}/download")
+async def download_document(
+    document_id: int,
+    user: dict[str, str] = Depends(current_user),
+):
+    document = get_document(document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    if user["role"] != "admin":
+        visible = any(
+            row["role"] == user["role"]
+            for row in get_document_roles(document_id)
+        )
+        if not visible:
+            raise HTTPException(status_code=403, detail="Document access denied.")
+    if document["original_data"] is None:
+        raise HTTPException(status_code=404, detail="Original file is unavailable.")
+    return Response(
+        content=document["original_data"],
+        media_type=document["content_type"],
+        headers={
+            "Content-Disposition": f'attachment; filename="{document["filename"]}"'
+        },
+    )
+
+
+def get_document_roles(document_id: int) -> list:
+    from .core import connect
+    with connect() as db:
+        return db.execute(
+            "SELECT role FROM document_roles WHERE document_id = ?",
+            (document_id,),
+        ).fetchall()
+
+
+@app.get("/api/users")
+async def users(_: dict[str, str] = Depends(admin_user)):
+    return {"users": list_users()}
+
+
+@app.post("/api/users")
+async def create_user(
+    payload: UserCreateRequest,
+    _: dict[str, str] = Depends(admin_user),
+):
+    try:
+        add_user(payload.username, payload.password, payload.role)
+    except sqlite3.IntegrityError as error:
+        raise HTTPException(status_code=409, detail="Username already exists.") from error
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    return {"username": payload.username.strip(), "role": payload.role}
+
+
+@app.patch("/api/users/{username}")
+async def edit_user(
+    username: str,
+    payload: UserUpdateRequest,
+    _: dict[str, str] = Depends(admin_user),
+):
+    try:
+        updated = update_user(username, payload.role)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if not updated:
+        raise HTTPException(status_code=404, detail="User not found.")
+    return {"username": username, "role": payload.role}
+
+
+@app.post("/api/users/{username}/password")
+async def reset_user_password(
+    username: str,
+    payload: PasswordResetRequest,
+    _: dict[str, str] = Depends(admin_user),
+):
+    try:
+        updated = reset_password(username, payload.new_password)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if not updated:
+        raise HTTPException(status_code=404, detail="User not found.")
+    return {"username": username}
+
+
+@app.delete("/api/users/{username}")
+async def remove_user(
+    username: str,
+    _: dict[str, str] = Depends(admin_user),
+):
+    try:
+        deleted = delete_user(username)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if not deleted:
+        raise HTTPException(status_code=404, detail="User not found.")
+    return {"username": username}
+
+
+@app.post("/api/account/password")
+async def change_own_password(
+    payload: PasswordChangeRequest,
+    user: dict[str, str] = Depends(current_user),
+):
+    try:
+        changed = change_password(
+            user["username"],
+            payload.current_password,
+            payload.new_password,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if not changed:
+        raise HTTPException(status_code=401, detail="Current password is incorrect.")
+    return {"changed": True}
+
+
+@app.get("/api/chat/history")
+async def chat_history(
+    limit: int = 20,
+    user: dict[str, str] = Depends(current_user),
+):
+    return {"messages": list_chat_history(user["username"], limit)}
 
 
 def extract_pages(content: bytes, suffix: str) -> list[tuple[int | None, str]]:
@@ -189,9 +370,8 @@ async def generate_answer(question: str, sources: list[dict[str, str | int | Non
 async def chat(payload: ChatRequest, user: dict[str, str] = Depends(current_user)):
     sources = format_sources(search_documents(payload.question, user["role"]))
     if not sources:
-        return {
-            "answer": "I couldn't find relevant information in the documents available to your role.",
-            "sources": [],
-        }
-    answer = await generate_answer(payload.question, sources)
+        answer = "I couldn't find relevant information in the documents available to your role."
+    else:
+        answer = await generate_answer(payload.question, sources)
+    add_chat_message(user["username"], payload.question, answer, sources)
     return {"answer": answer, "sources": sources}
